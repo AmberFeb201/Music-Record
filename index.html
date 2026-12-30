@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="10年間の音楽ライブラリから集計したアルバムトップ100">
+<title>ALBUMS / TOP 100</title>
+<style>
+:root{--bg:#fff;--fg:#202820;--muted:#6e786f;--line:#e4e9e4;--green:#dcebdc;--green2:#eef5ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"Noto Sans JP",sans-serif}
+header{padding:34px 22px 20px;max-width:1280px;margin:auto}h1{font-size:clamp(25px,4vw,40px);letter-spacing:.08em;margin:0 0 8px;font-weight:650}.sub{color:var(--muted);font-size:12px;letter-spacing:.12em}
+.intro{max-width:1280px;margin:auto;padding:0 22px 20px;color:var(--muted);font-size:13px;line-height:1.7}
+.toolbar{max-width:1280px;margin:0 auto 22px;padding:0 22px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.btn{border:1px solid #cbd7cb;background:var(--green2);color:#243b29;border-radius:5px;padding:10px 14px;font-size:13px;cursor:pointer}.btn:disabled{opacity:.5;cursor:default}.status{font-size:12px;color:var(--muted)}
+.grid{max-width:1280px;margin:auto;padding:0 22px 50px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px 16px}.card{min-width:0}.cover-wrap{position:relative;aspect-ratio:1;background:#f0f2f0;overflow:hidden;border:1px solid var(--line)}.cover{width:100%;height:100%;object-fit:cover;display:block}.placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:#89928a;font-size:12px;line-height:1.5;background:linear-gradient(135deg,#f5f7f5,#e9eee9)}.rank{position:absolute;left:7px;top:7px;background:rgba(255,255,255,.92);padding:4px 7px;font-size:11px;font-variant-numeric:tabular-nums}.meta{padding-top:9px}.title{font-size:14px;font-weight:650;line-height:1.45;overflow-wrap:anywhere}.artist{font-size:12px;color:var(--muted);margin-top:3px}.match{font-size:11px;color:#647365;margin-top:7px;line-height:1.4}.candidate{width:100%;margin-top:6px;padding:5px;font-size:11px;border:1px solid var(--line);background:white;color:var(--fg)}.links{font-size:11px;margin-top:6px}.links a{color:#47734d;text-decoration:none}.links a:hover{text-decoration:underline}
+footer{border-top:1px solid var(--line);padding:20px 22px 36px;color:var(--muted);font-size:11px;line-height:1.7;max-width:1280px;margin:auto}
+@media(max-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 13px}}@media(max-width:600px){header{padding:26px 15px 15px}.intro,.toolbar{padding-left:15px;padding-right:15px}.grid{padding:0 15px 35px;grid-template-columns:repeat(3,minmax(0,1fr));gap:19px 10px}.title{font-size:12px}.artist{font-size:11px}.candidate{font-size:10px;padding:4px 2px}}
+</style></head>
+<body>
+<header><h1>ALBUMS / TOP 100</h1><div class="sub">10 YEARS OF LISTENING HISTORY</div></header>
+<div class="intro">10年間の音楽ライブラリから集計したアルバムランキングです。ジャケット画像はMusicBrainzの作品情報とCover Art Archiveを参照します。初回は下のボタンから検索してください。</div>
+<div class="toolbar"><button class="btn" id="start">MusicBrainzでアートワークを検索</button><button class="btn" id="reset">検索キャッシュを消去</button><span class="status" id="status">読み込み中…</span></div>
+<main class="grid" id="grid"></main>
+<footer>順位は再生履歴をもとに集計していますが、再生回数は表示していません。ディスク番号・再発エディションは統合し、複数アーティストの作品は「コンピレーション」と表示します。アートワークの照合は自動検索候補であり、同名作品などにより誤った候補が含まれる場合があります。各カードの候補選択欄で確認できます。画像提供：Cover Art Archive / MusicBrainz。作品情報：MusicBrainz。<br>MusicBrainz APIの利用条件に従い、検索は1秒に1回程度の間隔で実行します。画像が登録されていない作品はプレースホルダーになります。</footer>
+<script>
+const grid=document.getElementById('grid'), statusEl=document.getElementById('status'), startBtn=document.getElementById('start');
+let albums=[], busy=false;
+const cacheKey='albumTop100_musicbrainz_v1';
+const cache=()=>{try{return JSON.parse(localStorage.getItem(cacheKey)||'{}')}catch{return {}}};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){grid.innerHTML=albums.map((a,i)=>{const c=cache()[i], opts=c?.candidates||[];const selected=Number.isInteger(c?.selected)?c.selected:0;const candidate=opts[selected];const img=candidate?`https://coverartarchive.org/release-group/${candidate.id}/front-500`:'';return `<article class="card"><div class="cover-wrap"><div class="placeholder" id="ph-${i}">${c?.state==='done'?'アートワーク未登録':'画像未検索'}</div><img class="cover" id="img-${i}" alt="${esc(a.title)} artwork" style="display:none" ${img?`src="${img}"`:''} onload="this.style.display='block';document.getElementById('ph-${i}').style.display='none'" onerror="this.style.display='none';document.getElementById('ph-${i}').style.display='flex'"><span class="rank">${a.rank}</span></div><div class="meta"><div class="title">${esc(a.title)}</div><div class="artist">${esc(a.artist)}</div>${c?.state==='done'?`<div class="match">${candidate?'候補：'+esc(candidate.title)+' / '+esc(candidate.artist)+' ('+esc(candidate.date||'年不明')+')':'一致候補なし'}</div>`:`<div class="match">${c?.state==='searching'?'検索中…':'MusicBrainz未検索'}</div>`}${opts.length>1?`<select class="candidate" aria-label="アートワーク候補" onchange="choose(${i},this.value)">${opts.map((o,j)=>`<option value="${j}" ${j===selected?'selected':''}>${esc(o.title)} — ${esc(o.artist)}${o.date?' ('+esc(o.date)+')':''}</option>`).join('')}</select>`:''}<div class="links"><a href="https://musicbrainz.org/search?query=${encodeURIComponent(a.title+(a.artist==='コンピレーション'?'':' '+a.artist))}&type=release_group&method=indexed" target="_blank" rel="noopener">MusicBrainzで確認</a></div></div></article>`}).join('')}
+function choose(i,v){const c=cache();if(!c[i])return;c[i].selected=Number(v);localStorage.setItem(cacheKey,JSON.stringify(c));render()}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function searchOne(a,i){let title=`releasegroup:"${a.title.replaceAll('"','\\"')}"`;
+ let query=a.artist==='コンピレーション'?title:`${title} AND artist:"${a.artist.replaceAll('"','\\"')}"`;
+ let url='https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=8&query='+encodeURIComponent(query);
+ let response=await fetch(url,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('MusicBrainz HTTP '+response.status);let data=await response.json();let list=data['release-groups']||[];
+ if(!list.length && query!==title){url='https://musicbrainz.org/ws/2/release-group/?fmt=json&limit=8&query='+encodeURIComponent(title);response=await fetch(url,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('MusicBrainz HTTP '+response.status);data=await response.json();list=data['release-groups']||[];}
+ return list.map(x=>({id:x.id,title:x.title,artist:x['artist-credit-phrase']||'',date:x['first-release-date']||'',score:x.score||0}));}
+async function run(){if(busy)return;busy=true;startBtn.disabled=true;let c=cache();let done=0;try{for(let i=0;i<albums.length;i++){if(c[i]?.state==='done'){done++;continue}c[i]={state:'searching',candidates:[],selected:0};localStorage.setItem(cacheKey,JSON.stringify(c));render();statusEl.textContent=`検索中 ${done+1} / ${albums.length}：${albums[i].title}`;try{c[i]={state:'done',candidates:await searchOne(albums[i],i),selected:0};}catch(e){c[i]={state:'error',candidates:[],selected:0,error:String(e)}}localStorage.setItem(cacheKey,JSON.stringify(c));done++;render();await wait(1100)}statusEl.textContent=`検索完了：${done} / ${albums.length}作品`; }finally{busy=false;startBtn.disabled=false}}
+fetch('albums.json').then(r=>r.json()).then(data=>{albums=data;render();const c=cache();const count=Object.values(c).filter(x=>x.state==='done').length;statusEl.textContent=`${albums.length}作品を読み込みました。検索済み ${count}作品`;}).catch(e=>{statusEl.textContent='albums.jsonを読み込めませんでした';});
+startBtn.addEventListener('click',run);document.getElementById('reset').addEventListener('click',()=>{if(busy)return;localStorage.removeItem(cacheKey);render();statusEl.textContent='検索キャッシュを消去しました';});
+</script></body></html>
